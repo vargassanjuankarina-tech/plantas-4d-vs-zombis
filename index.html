@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Plantas 4D vs. Zombis</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="game-shell">
+    <!-- Barra superior de interfaz (HUD) -->
+    <header class="hud-bar" id="hudBar" aria-label="Información de partida">
+      <div class="hud-group hud-left">
+        <div class="hud-badge lives-badge" title="Vidas del jugador">
+          <span class="hud-label">VIDAS</span>
+          <div class="hearts-row" id="hudLives" aria-live="polite"></div>
+        </div>
+        <div class="hud-badge score-badge">
+          <span class="hud-label">PUNTOS</span>
+          <span class="hud-value" id="hudScore">0</span>
+        </div>
+        <div class="hud-badge combo-badge" id="comboBadge">
+          <span class="hud-label">COMBO</span>
+          <span class="hud-value" id="hudCombo">x1</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-center">
+        <div class="hud-badge level-badge">
+          <span class="hud-label" id="hudLevelTitle">NIVEL 1</span>
+          <div class="wave-bar-track" title="Progreso de la oleada">
+            <div class="wave-bar-fill" id="hudWaveFill"></div>
+          </div>
+        </div>
+        <button class="pixel-btn btn-4d" id="btnShift4D" type="button" title="Cambiar Dimensión 4D (Tecla E o Shift)">
+          <span class="dim-dot"></span>
+          <span id="hudDimText">4D: SOLAR</span>
+        </button>
+      </div>
+
+      <div class="hud-group hud-right">
+        <div class="hud-badge weapon-badge">
+          <span class="hud-label">ARMA</span>
+          <span class="hud-value" id="hudWeapon">SEMILLA</span>
+        </div>
+        <button class="pixel-btn btn-icon" id="btnMute" type="button" aria-label="Silenciar o activar sonido" title="Sonido (M)">
+          🔊
+        </button>
+        <button class="pixel-btn btn-icon" id="btnPause" type="button" aria-label="Pausar juego" title="Pausa (P)">
+          ⏸
+        </button>
+      </div>
+    </header>
+
+    <!-- Escenario principal del juego -->
+    <main class="stage-wrapper" id="stageWrapper">
+      <canvas id="gameCanvas" width="960" height="540" aria-label="Lienzo de Plantas 4D vs. Zombis"></canvas>
+
+      <!-- Notificación flotante de cambio de nivel -->
+      <div class="level-banner hidden" id="levelBanner" role="status" aria-live="polite">
+        <div class="banner-pixel-box">
+          <p class="banner-kicker" id="bannerKicker">¡OLEADA COMPLETADA!</p>
+          <h2 class="banner-title" id="bannerTitle">NIVEL 2</h2>
+          <p class="banner-subtitle" id="bannerSubtitle">Tarde de Tumbas</p>
+        </div>
+      </div>
+
+      <!-- Pantalla de inicio -->
+      <section class="overlay-screen" id="startScreen" aria-label="Pantalla de inicio">
+        <div class="modal-card start-card">
+          <div class="title-crest">
+            <span class="badge-4d">EDICIÓN HIPERCUBO 4D</span>
+            <h1 class="game-title">
+              <span class="title-green">PLANTAS</span>
+              <span class="title-cyan">4D</span>
+              <span class="title-vs">vs.</span>
+              <span class="title-purple">ZOMBIS</span>
+            </h1>
+          </div>
+
+          <p class="story-box">
+            Un tranquilo jardín ha sido invadido por una horda de zombis que emergen de sus tumbas y avanzan hacia la casa.
+            Salta por las plataformas, cambia de carril de profundidad y domina la <strong>4ª Dimensión</strong> para defender tu hogar.
+          </p>
+
+          <div class="info-grid">
+            <div class="info-panel">
+              <h3>CONTROLES</h3>
+              <ul class="controls-list">
+                <li><kbd>←</kbd> <kbd>→</kbd> Moverse por el jardín</li>
+                <li><kbd>↑</kbd> <kbd>↓</kbd> Cambiar carril 3D</li>
+                <li><kbd>ESPACIO</kbd> Saltar (doble salto)</li>
+                <li><kbd>CLIC IZQ.</kbd> Disparar semillas</li>
+                <li><kbd>E</kbd> / <kbd>SHIFT</kbd> Salto 4D (opcional)</li>
+              </ul>
+            </div>
+
+            <div class="info-panel">
+              <h3>ENEMIGOS &amp; 4D</h3>
+              <ul class="enemies-list">
+                <li><span class="dot dot-green"></span> Caminante &amp; Blindado</li>
+                <li><span class="dot dot-pink"></span> Velocista &amp; Saltarín</li>
+                <li><span class="dot dot-cyan"></span> Espectral 4D &amp; Jefe</li>
+                <li><span class="dot dot-gold"></span> Recoge Soles y Semillas</li>
+              </ul>
+              <div class="highscore-pill">
+                RÉCORD: <strong id="startHighScore">0</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="start-actions">
+            <button class="pixel-btn btn-play" id="btnPlay" type="button">▶ JUGAR</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pantalla de pausa -->
+      <section class="overlay-screen hidden" id="pauseScreen" aria-label="Juego en pausa">
+        <div class="modal-card compact-card">
+          <h2 class="modal-title title-cyan">JUEGO EN PAUSA</h2>
+          <p class="modal-text">El jardín está temporalmente congelado en el hiperespacio.</p>
+          <div class="modal-actions">
+            <button class="pixel-btn btn-play" id="btnResume" type="button">▶ CONTINUAR</button>
+            <button class="pixel-btn btn-secondary" id="btnRestartFromPause" type="button">↻ REINICIAR</button>
+            <button class="pixel-btn btn-danger" id="btnMenuFromPause" type="button">🏠 MENÚ</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pantalla de victoria -->
+      <section class="overlay-screen hidden" id="victoryScreen" aria-label="Pantalla de victoria">
+        <div class="modal-card end-card victory-card">
+          <span class="badge-4d badge-gold">¡JARDÍN SALVADO!</span>
+          <h2 class="modal-title title-green">¡VICTORIA 4D!</h2>
+          <p class="modal-text">
+            Has derrotado a toda la invasión y sellado las tumbas dimensionales. ¡La casa está a salvo!
+          </p>
+          <div class="stats-grid">
+            <div class="stat-item">
+              <span>PUNTUACIÓN</span>
+              <strong id="victoryScore">0</strong>
+            </div>
+            <div class="stat-item">
+              <span>RÉCORD</span>
+              <strong id="victoryHighScore">0</strong>
+            </div>
+            <div class="stat-item">
+              <span>ZOMBIS CAÍDOS</span>
+              <strong id="victoryKills">0</strong>
+            </div>
+            <div class="stat-item">
+              <span>VIDAS EXTRA</span>
+              <strong id="victoryLives">0</strong>
+            </div>
+          </div>
+          <div class="modal-actions">
+            <button class="pixel-btn btn-play" id="btnPlayAgainVictory" type="button">▶ JUGAR DE NUEVO</button>
+            <button class="pixel-btn btn-secondary" id="btnMenuVictory" type="button">🏠 INICIO</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pantalla de derrota -->
+      <section class="overlay-screen hidden" id="defeatScreen" aria-label="Pantalla de derrota">
+        <div class="modal-card end-card defeat-card">
+          <span class="badge-4d badge-red">INVASIÓN COMPLETADA</span>
+          <h2 class="modal-title title-red">¡DERROTA!</h2>
+          <p class="modal-text" id="defeatReason">
+            Los zombis han superado las defensas del jardín y llegaron hasta la casa.
+          </p>
+          <div class="stats-grid">
+            <div class="stat-item">
+              <span>NIVEL ALCANZADO</span>
+              <strong id="defeatLevel">1</strong>
+            </div>
+            <div class="stat-item">
+              <span>PUNTUACIÓN</span>
+              <strong id="defeatScore">0</strong>
+            </div>
+            <div class="stat-item">
+              <span>RÉCORD</span>
+              <strong id="defeatHighScore">0</strong>
+            </div>
+            <div class="stat-item">
+              <span>ZOMBIS CAÍDOS</span>
+              <strong id="defeatKills">0</strong>
+            </div>
+          </div>
+          <div class="modal-actions">
+            <button class="pixel-btn btn-play" id="btnRetryDefeat" type="button">↻ REINTENTAR</button>
+            <button class="pixel-btn btn-secondary" id="btnMenuDefeat" type="button">🏠 INICIO</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Controles táctiles adaptables para pantallas pequeñas o táctiles -->
+    <footer class="touch-controls" id="touchControls" aria-label="Controles táctiles">
+      <div class="dpad-cluster">
+        <button class="pixel-btn touch-btn" data-key="ArrowUp" type="button" aria-label="Carril fondo">▲</button>
+        <div class="dpad-middle">
+          <button class="pixel-btn touch-btn" data-key="ArrowLeft" type="button" aria-label="Mover izquierda">◀</button>
+          <button class="pixel-btn touch-btn" data-key="ArrowDown" type="button" aria-label="Carril frente">▼</button>
+          <button class="pixel-btn touch-btn" data-key="ArrowRight" type="button" aria-label="Mover derecha">▶</button>
+        </div>
+      </div>
+      <div class="touch-hint">Toca el jardín para disparar semillas</div>
+      <div class="action-cluster">
+        <button class="pixel-btn touch-btn touch-4d" id="touchShift4D" type="button">4D</button>
+        <button class="pixel-btn touch-btn touch-jump" data-key="Space" type="button">SALTAR</button>
+      </div>
+    </footer>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
